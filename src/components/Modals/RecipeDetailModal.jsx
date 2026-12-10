@@ -1,4 +1,4 @@
-import { X, Clock3, Flame, ChefHat, Plus, Trash2, Dumbbell, Heart } from "lucide-react";
+import { X, Clock3, Flame, ChefHat, Plus, Trash2, Dumbbell, Heart, Pencil } from "lucide-react";
 import { getRecipeNutrition } from "../../utils/nutrition";
 import RecipeImage from "../RecipeImage";
 
@@ -10,6 +10,7 @@ export default function RecipeDetailModal({
   onToggleFavorite,
   onAddIngredientsToGroceries,
   onAddRecipeToPlan,
+  onEditRecipe,
   onDeleteRecipe,
   customFoods
 }) {
@@ -76,7 +77,7 @@ export default function RecipeDetailModal({
                 <Plus size={14} /> Add all to groceries
               </button>
             </div>
-            <ul style={{ margin: 0, paddingLeft: 18, color: "#54665a", fontSize: 12, lineHeight: 1.8 }}>
+            <ul style={{ margin: 0, paddingLeft: 18, color: "var(--muted)", fontSize: 12, lineHeight: 1.8 }}>
               {selectedRecipe.ingredients.map((ing, i) => (
                 <li key={i}>{ing}</li>
               ))}
@@ -85,14 +86,14 @@ export default function RecipeDetailModal({
 
           <div style={{ marginTop: 20 }}>
             <h3 style={{ margin: "0 0 10px", fontSize: 14 }}>Preparation Steps</h3>
-            <ol style={{ margin: 0, paddingLeft: 18, color: "#54665a", fontSize: 12, lineHeight: 1.8 }}>
+            <ol style={{ margin: 0, paddingLeft: 18, color: "var(--muted)", fontSize: 12, lineHeight: 1.8 }}>
               {selectedRecipe.instructions.map((step, i) => (
                 <li key={i}>{step}</li>
               ))}
             </ol>
           </div>
 
-          <div style={{ display: "flex", gap: 10, marginTop: 24 }}>
+          <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}>
             <button
               className="btn btn-green"
               style={{ flex: 1 }}
@@ -103,6 +104,17 @@ export default function RecipeDetailModal({
             >
               <Plus size={16} /> Add to Meal Planner
             </button>
+            {onEditRecipe && (
+              <button
+                className="btn-outline"
+                onClick={() => {
+                  onClose();
+                  onEditRecipe(selectedRecipe);
+                }}
+              >
+                <Pencil size={15} /> Edit
+              </button>
+            )}
             <button
               className="btn btn-dark"
               onClick={() => {
@@ -110,7 +122,7 @@ export default function RecipeDetailModal({
                 onClose();
               }}
             >
-              <Trash2 size={16} /> Delete Recipe
+              <Trash2 size={16} /> Delete
             </button>
           </div>
         </div>

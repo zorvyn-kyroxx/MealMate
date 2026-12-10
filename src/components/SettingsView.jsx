@@ -1,9 +1,10 @@
-import { useState } from "react";
 import { Moon, Sun, Download, Upload, RefreshCw, ShieldCheck } from "lucide-react";
 
 export default function SettingsView({
   theme,
   setTheme,
+  displayName = "MealMate User",
+  setDisplayName,
   calorieTarget,
   setCalorieTarget,
   servingSize,
@@ -13,7 +14,6 @@ export default function SettingsView({
   onResetData,
   showNotification
 }) {
-  const [userName, setUserName] = useState("MealMate User");
 
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0];
@@ -114,8 +114,9 @@ export default function SettingsView({
             </div>
             <input
               type="text"
-              value={userName}
-              onChange={(e) => setUserName(e.target.value)}
+              value={displayName}
+              onChange={(e) => setDisplayName?.(e.target.value)}
+              maxLength={60}
               style={{ width: 150 }}
             />
           </div>

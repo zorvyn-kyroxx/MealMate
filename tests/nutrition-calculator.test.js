@@ -97,6 +97,14 @@ test("minors and special circumstances never receive generic adult targets", () 
   assert.equal(validateNutritionStep({ age: "17", goal: "fat-loss" }, 3).length > 0, true);
 });
 
+test("adult nutrition wizard validation matches the step where fields are entered", () => {
+  assert.equal(validateNutritionStep({ age: "30" }, 1), "");
+  assert.equal(validateNutritionStep({ age: "30" }, 2).length > 0, true);
+  assert.equal(validateNutritionStep(adultProfile({ activityLevel: "", goal: "" }), 2), "");
+  assert.equal(validateNutritionStep(adultProfile({ activityLevel: "", goal: "" }), 3).length > 0, true);
+  assert.equal(validateNutritionStep(adultProfile(), 3), "");
+});
+
 test("incomplete or implausible adult measurements do not produce targets", () => {
   assert.equal(calculateNutritionTargets(adultProfile({ weightKg: "0" })).status, "incomplete");
   assert.equal(calculateNutritionTargets(adultProfile({ heightCm: "260" })).status, "incomplete");

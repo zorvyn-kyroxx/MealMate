@@ -335,6 +335,7 @@ export default function App() {
     return typeof saved === "number" && Number.isFinite(saved) && saved > 0 ? saved : null;
   });
   const [servingSize, setServingSize] = useState(() => readStore("mealmate-serving-size", 2));
+  const [displayName, setDisplayName] = useState(() => readStore("mealmate-display-name", "MealMate User"));
   const [nutritionEntries, setNutritionEntries] = useState(() =>
     normalizeNutritionEntries(readCompatibleStore("mealmate-nutrition", "mm-food-logs", []))
   );
@@ -393,6 +394,7 @@ export default function App() {
     writeStore("mm-nutrition-targets", calorieTarget);
   }, [calorieTarget]);
   useEffect(() => writeStore("mealmate-serving-size", servingSize), [servingSize]);
+  useEffect(() => writeStore("mealmate-display-name", displayName), [displayName]);
   useEffect(() => {
     writeStore("mealmate-nutrition", nutritionEntries);
     writeStore("mm-food-logs", nutritionEntries);
@@ -453,7 +455,7 @@ export default function App() {
     const requestId = ++syncRequestId.current;
     const payload = {
       meals, recipes, groceries, expenses, budget, favorites, calorieTarget, servingSize,
-      nutritionEntries, nutritionProfile, customFoods, feedbackEntries, theme,
+      displayName, nutritionEntries, nutritionProfile, customFoods, feedbackEntries, theme,
       started
     };
     const timer = window.setTimeout(() => {
@@ -477,7 +479,7 @@ export default function App() {
   }, [
     meals, recipes, groceries, expenses, budget, favorites, calorieTarget, servingSize,
     nutritionEntries, nutritionProfile, customFoods, feedbackEntries, theme, started,
-    user, cloudSyncReadyUserId, isOnline
+    displayName, user, cloudSyncReadyUserId, isOnline
   ]);
 
   // Handle ESC key for closing modals
@@ -525,6 +527,9 @@ export default function App() {
           }
           if (typeof cloudData.servingSize === "number" && [1, 2, 4, 6].includes(cloudData.servingSize)) {
             setServingSize(cloudData.servingSize);
+          }
+          if (typeof cloudData.displayName === "string" && cloudData.displayName.trim()) {
+            setDisplayName(sanitizeText(cloudData.displayName).slice(0, 60));
           }
           if (Array.isArray(cloudData.nutritionEntries)) setNutritionEntries(normalizeNutritionEntries(cloudData.nutritionEntries));
           if (Array.isArray(cloudData.feedbackEntries)) setFeedbackEntries(normalizeFeedbackEntries(cloudData.feedbackEntries));
@@ -735,11 +740,13 @@ export default function App() {
 
   // Meal Handlers
   const openNewMeal = (defaultDate = todayKey) => {
-    const access = checkFeatureAccess("add_meal", userPlan, weekMeals.length);
-    if (!access.allowed) {
-      setUpgradeReason(access.reason);
-      setModal("upgrade");
-      return;
+    if (paymentsEnabled) {
+      const access = checkFeatureAccess("add_meal", userPlan, weekMeals.length);
+      if (!access.allowed) {
+        setUpgradeReason(access.reason);
+        setModal("upgrade");
+        return;
+      }
     }
     setUpgradeReason("");
     setEditingMeal(null);
@@ -868,11 +875,13 @@ export default function App() {
   };
 
   const addRecipeToPlan = (recipe) => {
-    const access = checkFeatureAccess("add_meal", userPlan, weekMeals.length);
-    if (!access.allowed) {
-      setUpgradeReason(access.reason);
-      setModal("upgrade");
-      return;
+    if (paymentsEnabled) {
+      const access = checkFeatureAccess("add_meal", userPlan, weekMeals.length);
+      if (!access.allowed) {
+        setUpgradeReason(access.reason);
+        setModal("upgrade");
+        return;
+      }
     }
     setUpgradeReason("");
     setEditingMeal(null);
@@ -1090,18 +1099,45 @@ export default function App() {
   };
 
   const openNewRecipe = () => {
-    const customRecipeCount = recipes.filter(
-      (recipe) => !starterRecipes.some((starter) => starter.id === recipe.id)
-    ).length;
-    const access = checkFeatureAccess("add_recipe", userPlan, customRecipeCount);
-    if (!access.allowed) {
-      setUpgradeReason(access.reason);
-      setModal("upgrade");
-      return;
+    if (paymentsEnabled) {
+      const customRecipeCount = recipes.filter(
+        (recipe) => !starterRecipes.some((starter) => starter.id === recipe.id)
+      ).length;
+      const access = checkFeatureAccess("add_recipe", userPlan, customRecipeCount);
+      if (!access.allowed) {
+        setUpgradeReason(access.reason);
+        setModal("upgrade");
+        return;
+      }
     }
     setUpgradeReason("");
     setEditingRecipe(null);
     setRecipeForm(blankRecipe);
+    setModal("recipe");
+  };
+
+  const openEditRecipe = (recipe) => {
+    setUpgradeReason("");
+    setEditingRecipe(recipe);
+    setRecipeForm({
+      title: recipe.title || "",
+      category: recipe.category || "Breakfast",
+      categories: Array.isArray(recipe.categories) && recipe.categories.length
+        ? recipe.categories
+        : [recipe.category || "Breakfast"],
+      dietaryTags: Array.isArray(recipe.dietaryTags) ? recipe.dietaryTags : [],
+      time: String(recipe.time || 15),
+      calories: recipe.calories === null || recipe.calories === undefined ? "" : String(recipe.calories),
+      protein: recipe.protein === null || recipe.protein === undefined ? "" : String(recipe.protein),
+      carbohydrates: recipe.carbohydrates === null || recipe.carbohydrates === undefined ? "" : String(recipe.carbohydrates),
+      fat: recipe.fat === null || recipe.fat === undefined ? "" : String(recipe.fat),
+      servings: String(recipe.servings || 1),
+      description: recipe.description || "",
+      image: recipe.image || "",
+      ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients.join("\n") : (recipe.ingredients || ""),
+      instructions: Array.isArray(recipe.instructions) ? recipe.instructions.join("\n") : (recipe.instructions || ""),
+      nutritionIngredients: Array.isArray(recipe.nutritionIngredients) ? recipe.nutritionIngredients : []
+    });
     setModal("recipe");
   };
 
@@ -1199,7 +1235,9 @@ export default function App() {
         ? ingredientNutrition.hasUserEnteredFood ? "USDA and user-entered ingredient estimate" : "USDA ingredient estimate"
         : "User-entered or legacy estimate",
       description: sanitizeText(recipeForm.description.trim()) || "A delicious homemade recipe.",
-      image: recipeForm.image.trim() || "https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=900",
+      image: /^https?:\/\//i.test(recipeForm.image.trim())
+        ? recipeForm.image.trim()
+        : "https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=900",
       ingredients: allIngredients.length ? allIngredients : ["Fresh ingredients"],
       instructions: instList.length ? instList : ["Prepare and enjoy!"]
     };
@@ -1303,6 +1341,9 @@ export default function App() {
     const amt = Number(expenseForm.amount);
     if (!cleanTitle || amt <= 0) return;
 
+    const savedDate = expenseForm.date || dateKey(today);
+    const isCurrentMonth = savedDate.slice(0, 7) === todayKey.slice(0, 7);
+
     if (editingExpense) {
       setExpenses((prev) =>
         prev.map((exp) =>
@@ -1312,22 +1353,30 @@ export default function App() {
                 title: cleanTitle,
                 amount: amt,
                 category: expenseForm.category || "Groceries",
-                date: expenseForm.date || dateKey(today)
+                date: savedDate
               }
             : exp
         )
       );
-      showNotification("Expense updated!");
+      showNotification(
+        isCurrentMonth
+          ? "Expense updated!"
+          : `Expense updated under ${savedDate.slice(0, 7)} (stored in backup; Budget shows ${todayKey.slice(0, 7)}).`
+      );
     } else {
       const newExp = {
         id: Date.now(),
         title: cleanTitle,
         amount: amt,
         category: expenseForm.category || "Groceries",
-        date: expenseForm.date || dateKey(today)
+        date: savedDate
       };
       setExpenses((prev) => [newExp, ...prev]);
-      showNotification("Expense recorded!");
+      showNotification(
+        isCurrentMonth
+          ? "Expense recorded!"
+          : `Expense saved for ${savedDate.slice(0, 7)} (stored in backup; Budget shows ${todayKey.slice(0, 7)}).`
+      );
     }
 
     setExpenseForm({ title: "", amount: "", category: "Groceries", date: dateKey(today) });
@@ -1352,6 +1401,7 @@ export default function App() {
       favorites,
       calorieTarget,
       servingSize,
+      displayName,
       nutritionEntries,
       nutritionProfile,
       customFoods,
@@ -1442,6 +1492,9 @@ export default function App() {
     if (Array.isArray(data.favorites)) setFavorites(data.favorites);
     if (typeof data.calorieTarget === "number" || data.calorieTarget === null) setCalorieTarget(data.calorieTarget);
     if (typeof data.servingSize === "number") setServingSize(data.servingSize);
+    if (typeof data.displayName === "string" && data.displayName.trim()) {
+      setDisplayName(sanitizeText(data.displayName).slice(0, 60));
+    }
     if (Array.isArray(data.nutritionEntries)) setNutritionEntries(normalizeNutritionEntries(data.nutritionEntries));
     if (Array.isArray(data.feedbackEntries)) setFeedbackEntries(normalizeFeedbackEntries(data.feedbackEntries));
     if (Array.isArray(data.customFoods)) setCustomFoods(normalizeCustomFoods(data.customFoods));
@@ -1461,6 +1514,7 @@ export default function App() {
       setFavorites([1, 5]);
       setCalorieTarget(null);
       setServingSize(2);
+      setDisplayName("MealMate User");
       setNutritionEntries([]);
       setNutritionProfile(defaultNutritionProfile);
       setCustomFoods([]);
@@ -1705,6 +1759,8 @@ export default function App() {
             <SettingsView
               theme={theme}
               setTheme={handleThemeChange}
+              displayName={displayName}
+              setDisplayName={setDisplayName}
               calorieTarget={calorieTarget}
               setCalorieTarget={setCalorieTarget}
               servingSize={servingSize}
@@ -1744,6 +1800,7 @@ export default function App() {
         />
 
         <RecipeModal
+          key={editingRecipe ? `edit-${editingRecipe.id}` : "new-recipe"}
           isOpen={modal === "recipe"}
           onClose={() => setModal("")}
           editingRecipe={editingRecipe}
@@ -1762,6 +1819,7 @@ export default function App() {
           onToggleFavorite={toggleFavorite}
           onAddIngredientsToGroceries={addIngredientsToGroceries}
           onAddRecipeToPlan={addRecipeToPlan}
+          onEditRecipe={openEditRecipe}
           onDeleteRecipe={deleteRecipe}
         />
 
@@ -1795,6 +1853,7 @@ export default function App() {
           onClose={() => setModal("")}
           onOpenPayment={openPaymentModal}
           upgradeReason={upgradeReason}
+          paymentsEnabled={paymentsEnabled}
           onNavigateToPricing={() => setPage("Pricing")}
           showNotification={showNotification}
         />

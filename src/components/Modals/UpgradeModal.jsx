@@ -6,6 +6,7 @@ export default function UpgradeModal({
   onOpenPayment,
   onNavigateToPricing,
   upgradeReason = "",
+  paymentsEnabled = false,
   showNotification
 }) {
   if (!isOpen) return null;
@@ -94,13 +95,23 @@ export default function UpgradeModal({
         </div>
 
         <div style={{ display: "flex", gap: 10 }}>
-          <button
-            className="btn btn-green"
-            style={{ flex: 1, justifyContent: "center" }}
-            onClick={handlePayClick}
-          >
-            <Zap size={16} /> Upgrade to Pro (₹1,999/yr)
-          </button>
+          {paymentsEnabled ? (
+            <button
+              className="btn btn-green"
+              style={{ flex: 1, justifyContent: "center" }}
+              onClick={handlePayClick}
+            >
+              <Zap size={16} /> Upgrade to Pro (₹1,999/yr)
+            </button>
+          ) : (
+            <button
+              className="btn btn-outline"
+              style={{ flex: 1, justifyContent: "center" }}
+              disabled
+            >
+              Subscriptions disabled in beta
+            </button>
+          )}
           <button
             className="btn-outline"
             onClick={() => {

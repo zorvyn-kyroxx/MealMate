@@ -120,10 +120,15 @@ export const calculateNutritionTargets = (profile) => {
 };
 
 export const validateNutritionStep = (profile, step) => {
+  const age = Number(profile.age);
+  const isRestricted = (Number.isFinite(age) && age < 18) || profile.specialCircumstance === true;
+
   if (step === 1) {
-    const age = Number(profile.age);
     if (!Number.isInteger(age) || age < 1 || age > 120) return "Enter an age between 1 and 120.";
-    if (age < 18) return "";
+    return "";
+  }
+
+  if (step === 2 && !isRestricted && age >= 18) {
     const weightKg = weightToKg(
       profile.weightUnit === "lb" ? profile.weightLb : profile.weightKg,
       profile.weightUnit
@@ -140,15 +145,17 @@ export const validateNutritionStep = (profile, step) => {
       return "Choose an equation option or select “Prefer not to use a sex-specific equation”.";
     }
   }
-  if (step === 2 && Number(profile.age) >= 18
-    && !activityLevels.some((level) => level.id === profile.activityLevel)) {
-    return "Choose the activity level that best describes your usual week.";
+
+  if (step === 3 && Number.isFinite(age) && age >= 18 && !profile.specialCircumstance) {
+    if (!activityLevels.some((level) => level.id === profile.activityLevel)) {
+      return "Choose the activity level that best describes your usual week.";
+    }
+    if (!nutritionGoals.some((goal) => goal.id === profile.goal)) {
+      return "Choose a primary nutrition goal.";
+    }
   }
-  if (step === 3 && Number(profile.age) >= 18
-    && !nutritionGoals.some((goal) => goal.id === profile.goal)) {
-    return "Choose a primary nutrition goal.";
-  }
-  if (step === 3 && Number(profile.age) < 18
+
+  if (step === 3 && Number.isFinite(age) && age < 18
     && !["fitness", "maintain", "protein"].includes(profile.goal)) {
     return "For people under 18, choose balanced eating, general fitness, or protein education.";
   }

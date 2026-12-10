@@ -14,6 +14,7 @@ export default function PricingView({
     checkoutReady: false
   });
   useEffect(() => {
+    if (!paymentsEnabled) return undefined;
     let active = true;
     fetchDonationSummary()
       .then((summary) => {
@@ -23,7 +24,7 @@ export default function PricingView({
         if (active) setSupportSummary({ totalPaise: 0, donationCount: 0, checkoutReady: false });
       });
     return () => { active = false; };
-  }, []);
+  }, [paymentsEnabled]);
 
   const freeFeatures = [
     "Weekly meal planning",
